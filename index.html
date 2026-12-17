@@ -2,148 +2,234 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>XPH 一键领取</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover"/>
+<title>XPH 一键领取 · 极速版</title>
 <style>
-  .spin{animation:spin 0.8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-  .fade-in{animation:fadeIn 0.3s ease}@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
-  .btn-disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
-  .pill{display:inline-block;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600}
-  .pill-ok{background:#d1fae5;color:#065f46}
-  .pill-pend{background:#fef3c7;color:#92400e}
-  .pill-err{background:#fee2e2;color:#991b1b}
-  .pill-info{background:#dbeafe;color:#1e40af}
-  .pill-zero{background:#f3f4f6;color:#6b7280}
-  #log::-webkit-scrollbar{width:6px}
-  #log::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
+  *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#f8fafc;--card:#ffffff;--border:#e2e8f0;--border-soft:#f1f5f9;
+    --text:#1e293b;--muted:#64748b;--light:#94a3b8;
+    --indigo:#4f46e5;--indigo-h:#4338ca;
+    --ok-bg:#d1fae5;--ok-fg:#065f46;
+    --zero-bg:#f1f5f9;--zero-fg:#64748b;
+  }
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  button{font:inherit;cursor:pointer;touch-action:manipulation;border:0;outline:0}
+  .hidden{display:none!important}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-variant-numeric:tabular-nums}
+
+  /* Header */
+  header{position:sticky;top:0;z-index:40;background:var(--card);border-bottom:1px solid var(--border);padding:0 16px}
+  .header-in{max-width:960px;margin:0 auto;height:56px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .logo{width:28px;height:28px;border-radius:8px;flex-shrink:0;background:linear-gradient(135deg,#6366f1,#9333ea)}
+  .title{font-weight:700;font-size:16px;letter-spacing:-.01em;white-space:nowrap}
+  .hdr-r{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .net-badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:#dcfce7;color:#15803d}
+  .addr-pill{font-size:11px;background:#f1f5f9;color:#475569;padding:4px 10px;border-radius:999px}
+  .btn-primary{background:var(--indigo);color:#fff;font-weight:600;font-size:13px;padding:8px 14px;border-radius:10px;transition:transform .1s,background .15s}
+  .btn-primary:active{transform:scale(.96);background:var(--indigo-h)}
+  .btn-primary.connected{background:#cbd5e1;color:#475569;cursor:default}
+
+  /* Layout */
+  main{max-width:960px;margin:0 auto;padding:16px 14px calc(28px + env(safe-area-inset-bottom))}
+  .stack{display:flex;flex-direction:column;gap:14px}
+
+  /* Connect screen */
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:88px 16px;text-align:center}
+  .empty-ico{width:72px;height:72px;border-radius:50%;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:16px}
+  .empty h2{margin:0 0 6px;font-size:20px;font-weight:700}
+  .empty p{margin:0 0 22px;color:var(--muted);font-size:13px}
+  .empty .btn-primary{padding:12px 26px;font-size:15px;border-radius:12px}
+
+  /* Top bar */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .addr-full{font-size:12px;color:var(--muted);word-break:break-all}
+  .addr-full span{color:var(--text)}
+  .btn-refresh{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);color:#475569;font-size:13px;font-weight:500;padding:7px 12px;border-radius:9px;flex-shrink:0}
+  .btn-refresh:active{background:#f1f5f9}
+  .spin{animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Card */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  .card-hd{padding:11px 15px;border-bottom:1px solid var(--border-soft);display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card-hd h2{margin:0;font-size:14px;font-weight:600}
+  .status-txt{font-size:11px;color:var(--light);text-align:right}
+  .total-bar{padding:10px 15px;background:#f8fafc;border-bottom:1px solid var(--border-soft);display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .total-bar .lbl{font-size:12px;color:var(--muted)}
+  .total-bar .val{font-size:17px;font-weight:700;color:var(--indigo)}
+
+  /* Table */
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{padding:8px 12px;font-size:11px;font-weight:600;color:var(--light);text-align:right;border-bottom:1px solid var(--border-soft);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--border-soft);white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  tr.has-val td:first-child{font-weight:500}
+  .c-muted{color:var(--muted)}
+  .c-amt{color:var(--indigo);font-weight:600}
+  .c-zero{color:var(--light)}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600}
+  .pill-ok{background:var(--ok-bg);color:var(--ok-fg)}
+  .pill-zero{background:var(--zero-bg);color:var(--zero-fg)}
+
+  /* Module Buttons */
+  .btn-grid{padding:12px;display:grid;grid-template-columns:1fr;gap:10px}
+  @media(min-width:640px){
+    .btn-grid{grid-template-columns:1fr 1fr;padding:15px;gap:12px}
+    .span2{grid-column:span 2}
+  }
+  .mod-btn{width:100%;padding:13px 14px;border-radius:11px;border:1px solid;text-align:left;transition:transform .08s,opacity .15s;min-height:58px}
+  .mod-btn:active{transform:scale(.985)}
+  .mod-btn .b-title{display:block;font-size:14px;font-weight:600}
+  .mod-btn .b-sub{display:block;font-size:12px;margin-top:3px;opacity:.82}
+  .mod-btn.is-zero{opacity:.68}
+  .mod-btn.disabled{opacity:.4;pointer-events:none}
+
+  .t-amber{background:#fffbeb;border-color:#fde68a;color:#b45309}
+  .t-blue{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+  .t-indigo{background:#eef2ff;border-color:#c7d2fe;color:#4338ca}
+  .t-emerald{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
+  .t-purple{background:#faf5ff;border-color:#e9d5ff;color:#7e22ce}
+
+  /* Log */
+  .btn-clear{background:none;color:var(--light);font-size:12px;padding:2px 6px}
+  #log{height:220px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 14px;font-size:12px;line-height:1.55;color:#475569;word-break:break-all}
+  .l-time{color:var(--light);margin-right:6px}
+  .l-ok{color:#059669}.l-err{color:#dc2626}.l-info{color:#4f46e5;font-weight:600}.l-tx{color:#2563eb}.l-dim{color:#64748b}
+  #log a{color:inherit;text-decoration:underline}
+
+  /* Toast */
+  #toast{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:11px;font-size:13px;font-weight:600;color:#fff;box-shadow:0 10px 25px rgba(0,0,0,.2);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+  .toast-ok{background:#10b981}.toast-err{background:#ef4444}.toast-info{background:#4f46e5}
+
+  @media(max-width:420px){
+    .addr-pill{display:none}
+    th,td{padding:7px 8px;font-size:12px}
+  }
 </style>
 </head>
-<body class="bg-gray-50 min-h-screen text-gray-800">
+<body>
 
-<header class="bg-white border-b border-gray-200 sticky top-0 z-40">
-  <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
-    <div class="flex items-center gap-3">
-      <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600"></div>
-      <span class="font-bold text-lg tracking-tight">XPH 一键领取</span>
+<header>
+  <div class="header-in">
+    <div class="brand">
+      <div class="logo"></div>
+      <span class="title">XPH 一键领取</span>
     </div>
-    <div class="flex items-center gap-3">
-      <span id="netBadge" class="hidden text-xs font-medium px-2.5 py-1 rounded-full bg-green-100 text-green-700">Polygon</span>
-      <span id="addrLabel" class="hidden text-xs font-mono bg-gray-100 px-3 py-1.5 rounded-full text-gray-600"></span>
-      <button id="connectBtn" onclick="connectWallet()" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-sm font-medium px-4 py-2 rounded-lg transition-all">连接 OKX 钱包</button>
+    <div class="hdr-r">
+      <span id="netBadge" class="net-badge hidden">Polygon</span>
+      <span id="addrLabel" class="addr-pill mono hidden"></span>
+      <button id="connectBtn" class="btn-primary" onclick="connectWallet()">连接 OKX 钱包</button>
     </div>
   </div>
 </header>
 
-<main class="max-w-6xl mx-auto px-5 py-8">
-
-  <div id="noWallet" class="flex flex-col items-center justify-center py-32 text-center">
-    <div class="w-20 h-20 rounded-full bg-indigo-50 flex items-center justify-center text-4xl mb-5">🔗</div>
-    <h2 class="text-2xl font-bold mb-2">请先连接 OKX 钱包</h2>
-    <p class="text-gray-500 mb-6 text-sm">连接后会自动扫描各项可领数额</p>
-    <button onclick="connectWallet()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-3 rounded-xl transition">连接 OKX 钱包</button>
+<main>
+  <div id="noWallet" class="empty">
+    <div class="empty-ico">🔗</div>
+    <h2>请先连接 OKX 钱包</h2>
+    <p>极速 Multicall 并发扫描，连接后自动读取各项可领数额</p>
+    <button class="btn-primary" onclick="connectWallet()">连接 OKX 钱包</button>
   </div>
 
-  <div id="dashboard" class="hidden fade-in space-y-6">
-
-    <div class="flex items-center justify-between">
-      <p class="text-sm text-gray-500">当前地址：<span id="fullAddr" class="font-mono text-gray-700"></span></p>
-      <button onclick="scanAll()" id="refreshBtn" class="flex items-center gap-1.5 text-sm border border-gray-200 bg-white hover:bg-gray-50 px-3 py-2 rounded-lg transition text-gray-600">
-        <svg id="refreshIcon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+  <div id="dashboard" class="stack hidden">
+    <div class="topbar">
+      <div class="addr-full">当前地址：<span id="fullAddr" class="mono"></span></div>
+      <button id="refreshBtn" class="btn-refresh" onclick="scanAll()">
+        <svg id="refreshIcon" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
         刷新
       </button>
     </div>
 
-    <!-- 汇总表 -->
-    <section class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-      <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
-        <h2 class="font-semibold text-sm">可领取概览</h2>
-        <span id="scanStatus" class="text-xs text-gray-400">未扫描</span>
+    <section class="card">
+      <div class="card-hd">
+        <h2>可领取概览</h2>
+        <span id="scanStatus" class="status-txt">未扫描</span>
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead class="text-xs text-gray-400 uppercase">
+      <div class="total-bar">
+        <span class="lbl">全部可领合计 (≥ 0.001 XPH)</span>
+        <span id="grandTotal" class="val mono">0.0000 XPH</span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
             <tr>
-              <th class="py-2 px-4 text-left font-medium">类别</th>
-              <th class="py-2 px-4 text-right font-medium">条目数</th>
-              <th class="py-2 px-4 text-right font-medium">非零条数</th>
-              <th class="py-2 px-4 text-right font-medium">可领合计 (XPH)</th>
+              <th>类别</th>
+              <th>条数</th>
+              <th>可领</th>
+              <th>合计 (XPH)</th>
             </tr>
           </thead>
-          <tbody id="sumTbody" class="divide-y divide-gray-100">
-            <tr><td colspan="4" class="py-5 text-center text-gray-400">等待扫描…</td></tr>
+          <tbody id="sumTbody">
+            <tr><td colspan="4" style="text-align:center;padding:20px;color:#94a3b8">等待扫描…</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- 模块 1 -->
-    <section class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-      <div class="px-5 py-3 border-b border-gray-100">
-        <h2 class="font-semibold text-sm">模块 1 · 奖励类</h2>
-      </div>
-      <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
-        <button onclick="claimGroup('mod1_bond_int', ['bond360_int','bond600_int'])" class="js-mod-btn px-4 py-3 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-700 font-medium text-sm transition text-left">
-          一键领取 Bond360 / Bond600 奖励
-          <span class="block text-xs text-amber-600/70 mt-1" data-summary="mod1_bond_int">—</span>
+    <section class="card">
+      <div class="card-hd"><h2>模块 1 · 奖励类</h2></div>
+      <div class="btn-grid">
+        <button class="mod-btn t-amber js-mod-btn" data-gid="mod1_bond_int" onclick="claimGroup('mod1_bond_int',['bond360_int','bond600_int'])">
+          <span class="b-title">一键领取 Bond360 / Bond600 奖励</span>
+          <span class="b-sub mono" data-summary="mod1_bond_int">—</span>
         </button>
-        <button onclick="claimGroup('mod1_stk_extra', ['stk360_ext','stk600_ext'])" class="js-mod-btn px-4 py-3 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 font-medium text-sm transition text-left">
-          一键领取 Stk360 / Stk600 额外奖励
-          <span class="block text-xs text-blue-600/70 mt-1" data-summary="mod1_stk_extra">—</span>
+        <button class="mod-btn t-blue js-mod-btn" data-gid="mod1_stk_extra" onclick="claimGroup('mod1_stk_extra',['stk360_ext','stk600_ext'])">
+          <span class="b-title">一键领取 Stk360 / Stk600 额外奖励</span>
+          <span class="b-sub mono" data-summary="mod1_stk_extra">—</span>
         </button>
       </div>
     </section>
 
-    <!-- 模块 2 -->
-    <section class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-      <div class="px-5 py-3 border-b border-gray-100">
-        <h2 class="font-semibold text-sm">模块 2 · 本金 + 爆快</h2>
-      </div>
-      <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
-        <button onclick="claimGroup('mod2_bond360', ['bond360_pri'])" class="js-mod-btn px-4 py-3 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-medium text-sm transition text-left">
-          一键领取 Bond360 本金
-          <span class="block text-xs text-indigo-600/70 mt-1" data-summary="mod2_bond360">—</span>
+    <section class="card">
+      <div class="card-hd"><h2>模块 2 · 本金 + 爆快</h2></div>
+      <div class="btn-grid">
+        <button class="mod-btn t-indigo js-mod-btn" data-gid="mod2_bond360" onclick="claimGroup('mod2_bond360',['bond360_pri'])">
+          <span class="b-title">一键领取 Bond360 本金</span>
+          <span class="b-sub mono" data-summary="mod2_bond360">—</span>
         </button>
-        <button onclick="claimGroup('mod2_bond600', ['bond600_pri'])" class="js-mod-btn px-4 py-3 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-medium text-sm transition text-left">
-          一键领取 Bond600 本金
-          <span class="block text-xs text-indigo-600/70 mt-1" data-summary="mod2_bond600">—</span>
+        <button class="mod-btn t-indigo js-mod-btn" data-gid="mod2_bond600" onclick="claimGroup('mod2_bond600',['bond600_pri'])">
+          <span class="b-title">一键领取 Bond600 本金</span>
+          <span class="b-sub mono" data-summary="mod2_bond600">—</span>
         </button>
-        <button onclick="claimGroup('mod2_energy', ['energy_pri','energy_int'])" class="js-mod-btn px-4 py-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-medium text-sm transition text-left">
-          一键领取 Energy 本金 + 利息
-          <span class="block text-xs text-emerald-600/70 mt-1" data-summary="mod2_energy">—</span>
+        <button class="mod-btn t-emerald js-mod-btn" data-gid="mod2_energy" onclick="claimGroup('mod2_energy',['energy_pri','energy_int'])">
+          <span class="b-title">一键领取 Energy 本金 + 利息</span>
+          <span class="b-sub mono" data-summary="mod2_energy">—</span>
         </button>
-        <button onclick="claimGroup('mod2_stk360', ['stk360_pri','stk360_burst'])" class="js-mod-btn px-4 py-3 rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 font-medium text-sm transition text-left">
-          一键领取 Stk360 本金 + 爆快
-          <span class="block text-xs text-purple-600/70 mt-1" data-summary="mod2_stk360">—</span>
+        <button class="mod-btn t-purple js-mod-btn" data-gid="mod2_stk360" onclick="claimGroup('mod2_stk360',['stk360_pri','stk360_burst'])">
+          <span class="b-title">一键领取 Stk360 本金 + 爆快</span>
+          <span class="b-sub mono" data-summary="mod2_stk360">—</span>
         </button>
-        <button onclick="claimGroup('mod2_stk600', ['stk600_pri','stk600_burst'])" class="js-mod-btn px-4 py-3 rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 font-medium text-sm transition text-left md:col-span-2">
-          一键领取 Stk600 本金 + 爆快
-          <span class="block text-xs text-purple-600/70 mt-1" data-summary="mod2_stk600">—</span>
+        <button class="mod-btn t-purple span2 js-mod-btn" data-gid="mod2_stk600" onclick="claimGroup('mod2_stk600',['stk600_pri','stk600_burst'])">
+          <span class="b-title">一键领取 Stk600 本金 + 爆快</span>
+          <span class="b-sub mono" data-summary="mod2_stk600">—</span>
         </button>
       </div>
     </section>
 
-    <!-- 日志 -->
-    <section class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-      <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
-        <h2 class="font-semibold text-sm">执行日志</h2>
-        <button onclick="document.getElementById('log').innerHTML=''" class="text-xs text-gray-400 hover:text-gray-600">清空</button>
+    <section class="card">
+      <div class="card-hd">
+        <h2>执行日志</h2>
+        <button class="btn-clear" onclick="clearLog()">清空</button>
       </div>
-      <div id="log" class="h-64 overflow-y-auto px-5 py-3 text-xs font-mono space-y-1 text-gray-600"></div>
+      <div id="log" class="mono"></div>
     </section>
-
   </div>
-
 </main>
 
-<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-3 rounded-xl text-sm text-white font-medium shadow-2xl z-50 transition-all duration-300 opacity-0 pointer-events-none whitespace-nowrap"></div>
+<div id="toast"></div>
 
 <script>
 // ===================== 常量 =====================
-const POLYGON_ID = '0x89';
-const DECIMALS   = 9;             // XPH 9 位小数
-const MIN_THRESH = ethers.BigNumber.from('1000000'); // 0.001 XPH = 1e6 wei
+const POLYGON_ID    = '0x89';
+const POLYGON_DEC   = 137;
+const MIN_THRESH    = 1000000n;       // 0.001 XPH (9 decimals)
+const GAS_LIMIT_HEX = '0x7a120';      // 500,000
+const MC3_ADDR      = '0xcA11bde05977b3631167028862bE2a173976CA11';
+const MC3_CHUNK     = 80;             // 每批最多 80 个子调用，避免 RPC gas/体量超限
 
 const BOND360 = '0x6c0ac888b075c6b5141cbc1da6170b6686afd07d';
 const BOND600 = '0x9b081323d11a2a61f43701a4007a4a98357c57a1';
@@ -152,235 +238,578 @@ const STK600  = '0x8ca97f41d2c81af050656e8ad0cf543820a24504';
 const ENERGY  = '0x25a4b842cb200e9148ff5a11babf80488c8d8b07';
 const SXPH    = '0x99a57e6c8558bc6689f894e068733adf83c19725';
 
-// 类别元信息
+const PUBLIC_RPCS = [
+  'https://polygon-bor-rpc.publicnode.com',
+  'https://1rpc.io/matic',
+  'https://polygon.drpc.org',
+  'https://polygon-rpc.com',
+  'https://polygon.llamarpc.com',
+];
+
 const CAT_META = {
-  bond360_pri:   { label: 'Bond360 本金',     contract: BOND360 },
-  bond360_int:   { label: 'Bond360 奖励',     contract: BOND360 },
-  bond600_pri:   { label: 'Bond600 本金',     contract: BOND600 },
-  bond600_int:   { label: 'Bond600 奖励',     contract: BOND600 },
-  energy_pri:    { label: 'Energy 本金',      contract: ENERGY  },
-  energy_int:    { label: 'Energy 利息',      contract: ENERGY  },
-  stk360_pri:    { label: 'Stk360 本金',      contract: STK360  },
-  stk360_burst:  { label: 'Stk360 爆快',      contract: STK360  },
-  stk360_ext:    { label: 'Stk360 额外奖励',  contract: STK360  },
-  stk600_pri:    { label: 'Stk600 本金',      contract: STK600  },
-  stk600_burst:  { label: 'Stk600 爆快',      contract: STK600  },
-  stk600_ext:    { label: 'Stk600 额外奖励',  contract: STK600  },
+  bond360_pri:  { label: 'Bond360 本金',    contract: BOND360, scope: 'bond360' },
+  bond360_int:  { label: 'Bond360 奖励',    contract: BOND360, scope: 'bond360' },
+  bond600_pri:  { label: 'Bond600 本金',    contract: BOND600, scope: 'bond600' },
+  bond600_int:  { label: 'Bond600 奖励',    contract: BOND600, scope: 'bond600' },
+  energy_pri:   { label: 'Energy 本金',     contract: ENERGY,  scope: 'energy'  },
+  energy_int:   { label: 'Energy 利息',     contract: ENERGY,  scope: 'energy'  },
+  stk360_pri:   { label: 'Stk360 本金',     contract: STK360,  scope: 'stk360'  },
+  stk360_burst: { label: 'Stk360 爆快',     contract: STK360,  scope: 'stk360'  },
+  stk360_ext:   { label: 'Stk360 额外奖励', contract: STK360,  scope: 'stk360'  },
+  stk600_pri:   { label: 'Stk600 本金',     contract: STK600,  scope: 'stk600'  },
+  stk600_burst: { label: 'Stk600 爆快',     contract: STK600,  scope: 'stk600'  },
+  stk600_ext:   { label: 'Stk600 额外奖励', contract: STK600,  scope: 'stk600'  },
 };
 
+const GROUPS = {
+  mod1_bond_int:  ['bond360_int', 'bond600_int'],
+  mod1_stk_extra: ['stk360_ext', 'stk600_ext'],
+  mod2_bond360:   ['bond360_pri'],
+  mod2_bond600:   ['bond600_pri'],
+  mod2_energy:    ['energy_pri', 'energy_int'],
+  mod2_stk360:    ['stk360_pri', 'stk360_burst'],
+  mod2_stk600:    ['stk600_pri', 'stk600_burst'],
+};
+
+const ALL_SCOPES = ['bond360', 'bond600', 'energy', 'stk360', 'stk600'];
+
 // ===================== 状态 =====================
-let provider, signer, userAddr;
-let scanData = {};   // cat -> [{idx, amount, calldata}]
+let wallet = null;
+let userAddr = '';
+let scanData = {};
+for (const k of Object.keys(CAT_META)) scanData[k] = [];
 let scanning = false;
 let claiming = false;
+let listenersBound = false;
+let rankedRpcs = [...PUBLIC_RPCS];
+let rpcModeLabel = '直连';
+let rpcProbePromise = null;
+let rpcId = 1;
 
-// ===================== 工具 =====================
-function enc(sel, types, vals) {
-  return sel + ethers.utils.defaultAbiCoder.encode(types, vals).slice(2);
+// ===================== 零依赖极速 ABI 编解码 =====================
+const pad32      = (h) => h.replace(/^0x/, '').padStart(64, '0');
+const encAddr    = (a) => pad32(a.toLowerCase());
+const encUint    = (n) => BigInt(n).toString(16).padStart(64, '0');
+const encBool    = (b) => (b ? '1' : '0').padStart(64, '0');
+const encBytes32 = (h) => pad32(h);
+
+function decodeUint(hex) {
+  if (!hex || hex === '0x' || hex.length < 3) return 0n;
+  const s = hex.startsWith('0x') ? hex.slice(2) : hex;
+  return BigInt('0x' + s.slice(0, 64));
 }
+
+function encodeAggregate3(calls) {
+  const n = calls.length;
+  const heads = new Array(n);
+  const tails = new Array(n);
+  let off = n * 32;
+  for (let i = 0; i < n; i++) {
+    heads[i] = encUint(off);
+    const raw = calls[i].callData.startsWith('0x') ? calls[i].callData.slice(2) : calls[i].callData;
+    const byteLen = raw.length >> 1;
+    const padLen = Math.ceil(byteLen / 32) * 32;
+    tails[i] = encAddr(calls[i].target) + encBool(true) + encUint(96) + encUint(byteLen) + raw.padEnd(padLen * 2, '0');
+    off += 128 + padLen;
+  }
+  return '0x82ad56cb' + encUint(32) + encUint(n) + heads.join('') + tails.join('');
+}
+
+function decodeAggregate3(hex) {
+  const s = hex && hex.startsWith('0x') ? hex.slice(2) : (hex || '');
+  if (s.length < 128) throw new Error('Empty multicall');
+  const u256 = (byteOff) => Number(BigInt('0x' + (s.slice(byteOff * 2, byteOff * 2 + 64) || '0')));
+  const arrOff = u256(0);
+  const len = u256(arrOff);
+  const base = arrOff + 32;
+  const out = new Array(len);
+  for (let i = 0; i < len; i++) {
+    const tup = base + u256(base + i * 32);
+    const ok = BigInt('0x' + (s.slice(tup * 2, tup * 2 + 64) || '0')) !== 0n;
+    const dataPos = tup + u256(tup + 32);
+    const byteLen = u256(dataPos);
+    const data = '0x' + s.slice((dataPos + 32) * 2, (dataPos + 32 + byteLen) * 2);
+    out[i] = { ok, data };
+  }
+  return out;
+}
+
+function decodeBondList(hex) {
+  const s = hex && hex.startsWith('0x') ? hex.slice(2) : (hex || '');
+  if (s.length < 128) return [];
+  const arrOff = Number(BigInt('0x' + s.slice(0, 64)));
+  const body = (arrOff + 32) * 2;
+  if (body > s.length) return [];
+  const len = Math.min(Number(BigInt('0x' + s.slice(arrOff * 2, arrOff * 2 + 64))), Math.floor((s.length - body) / 512));
+  const list = new Array(len);
+  for (let i = 0; i < len; i++) {
+    const b = body + i * 512;
+    list[i] = {
+      payout: BigInt('0x' + (s.slice(b + 128, b + 192) || '0')),
+      sxphId: BigInt('0x' + (s.slice(b + 384, b + 448) || '0')),
+    };
+  }
+  return list;
+}
+
+function decodeEnergyRecs(hex) {
+  const s = hex && hex.startsWith('0x') ? hex.slice(2) : (hex || '');
+  if (s.length < 128) return [];
+  const arrOff = Number(BigInt('0x' + s.slice(0, 64)));
+  const body = (arrOff + 32) * 2;
+  if (body > s.length) return [];
+  const len = Math.min(Number(BigInt('0x' + s.slice(arrOff * 2, arrOff * 2 + 64))), Math.floor((s.length - body) / 512));
+  const list = new Array(len);
+  for (let i = 0; i < len; i++) {
+    const b = body + i * 512;
+    list[i] = {
+      claimed: BigInt('0x' + (s.slice(b, b + 64) || '0')),
+      id: '0x' + s.slice(b + 64, b + 128).padStart(64, '0'),
+    };
+  }
+  return list;
+}
+
+// ===================== 格式化与 UI 工具 =====================
 function fmt(v) {
-  try {
-    const n = parseFloat(ethers.utils.formatUnits(v || 0, DECIMALS));
-    return n.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
-  } catch { return '—'; }
+  const bi = typeof v === 'bigint' ? v : BigInt(v || 0);
+  const rounded = (bi + 500n) / 1000n; // 9 -> 6 位小数四舍五入
+  const whole = rounded / 1000000n;
+  const frac6 = (rounded % 1000000n).toString().padStart(6, '0');
+  const frac = frac6.replace(/0+$/, '').padEnd(4, '0');
+  const wholeStr = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return wholeStr + '.' + frac;
 }
-function shortHash(h) { return h.slice(0, 10) + '…' + h.slice(-8); }
-function log(html, cls='') {
+
+const shortHash = (h) => h.slice(0, 10) + '…' + h.slice(-8);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+let logRaf = 0;
+function log(html, cls = '') {
   const el = document.getElementById('log');
-  const t = new Date().toLocaleTimeString('zh-CN', {hour12:false});
+  const t = new Date().toLocaleTimeString('zh-CN', { hour12: false });
   const div = document.createElement('div');
-  div.className = cls;
-  div.innerHTML = `<span class="text-gray-400">${t}</span> ${html}`;
+  if (cls) div.className = cls;
+  div.innerHTML = `<span class="l-time">${t}</span>${html}`;
   el.appendChild(div);
-  el.scrollTop = el.scrollHeight;
+  if (el.childElementCount > 300) el.firstChild.remove();
+  if (!logRaf) {
+    logRaf = requestAnimationFrame(() => {
+      el.scrollTop = el.scrollHeight;
+      logRaf = 0;
+    });
+  }
 }
+function clearLog() { document.getElementById('log').innerHTML = ''; }
+
 let toastTimer;
-function toast(msg, type='info') {
+function toast(msg, type = 'info') {
   const el = document.getElementById('toast');
-  const cls = { ok:'bg-emerald-500', err:'bg-red-500', info:'bg-indigo-500' };
   el.textContent = msg;
-  el.className = `fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-3 rounded-xl text-sm text-white font-medium shadow-2xl z-50 transition-all duration-300 whitespace-nowrap ${cls[type] || cls.info}`;
+  el.className = 'toast-' + (type === 'ok' || type === 'err' ? type : 'info');
   el.style.opacity = '1';
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 4000);
+  toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 3500);
+}
+
+// ===================== 极速直连 RPC 引擎 (竞速测速 + 故障切换 + 钱包兜底) =====================
+async function fetchRpc(url, payload, timeoutMs = 4500) {
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  } finally {
+    clearTimeout(tid);
+  }
+}
+
+function probeFastRpc(force = false) {
+  if (rpcProbePromise && !force) return rpcProbePromise;
+  const okList = [];
+  const jobs = PUBLIC_RPCS.map(async (url) => {
+    const t0 = performance.now();
+    const j = await fetchRpc(url, { jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }, 2500);
+    if (j && j.result && parseInt(j.result, 16) === POLYGON_DEC) {
+      const item = { url, ms: performance.now() - t0 };
+      okList.push(item);
+      okList.sort((a, b) => a.ms - b.ms);
+      rankedRpcs = okList.map(x => x.url);
+      rpcModeLabel = `直连 ${Math.round(okList[0].ms)}ms`;
+      return item;
+    }
+    throw new Error('wrong chain');
+  });
+  // 第一个最快节点返回即立刻放行，绝不等慢节点超时
+  rpcProbePromise = Promise.any(jobs).catch(() => {
+    rankedRpcs = [];
+    rpcModeLabel = '钱包通道';
+  });
+  return rpcProbePromise;
+}
+
+async function rpcCall(method, params) {
+  // 优先走最快的直连 Polygon RPC，绕开手机钱包 WebView 桥接瓶颈
+  const list = rankedRpcs.length ? rankedRpcs : [];
+  for (let i = 0; i < list.length; i++) {
+    const url = list[i];
+    try {
+      const j = await fetchRpc(url, { jsonrpc: '2.0', id: rpcId++, method, params }, 4500);
+      if (j && j.error) throw new Error(j.error.message || 'RPC error');
+      if (j && j.result !== undefined) {
+        if (i > 0) {
+          rankedRpcs = [url, ...rankedRpcs.filter(u => u !== url)];
+        }
+        return j.result;
+      }
+    } catch {}
+  }
+  // 兜底走 OKX 钱包内部 RPC
+  rpcModeLabel = '钱包通道';
+  if (!wallet) throw new Error('钱包未连接');
+  return wallet.request({ method, params });
+}
+
+async function multicall(calls) {
+  if (!calls.length) return [];
+  const chunks = [];
+  for (let i = 0; i < calls.length; i += MC3_CHUNK) {
+    chunks.push(calls.slice(i, i + MC3_CHUNK));
+  }
+  const chunkResults = await Promise.all(chunks.map(async (chunk) => {
+    try {
+      const data = encodeAggregate3(chunk);
+      const raw = await rpcCall('eth_call', [{ to: MC3_ADDR, data }, 'latest']);
+      return decodeAggregate3(raw);
+    } catch {
+      // 极端兜底：Multicall 异常时降级为小并发直调
+      const out = new Array(chunk.length);
+      let cursor = 0;
+      const workers = Array.from({ length: Math.min(8, chunk.length) }, async () => {
+        while (cursor < chunk.length) {
+          const idx = cursor++;
+          try {
+            const d = await rpcCall('eth_call', [{ to: chunk[idx].target, data: chunk[idx].callData }, 'latest']);
+            out[idx] = { ok: true, data: d };
+          } catch {
+            out[idx] = { ok: false, data: '0x' };
+          }
+        }
+      });
+      await Promise.all(workers);
+      return out;
+    }
+  }));
+  return chunkResults.flat();
 }
 
 // ===================== 连接钱包 =====================
 async function connectWallet() {
   const okx = window.okxwallet || window.ethereum;
-  if (!okx) { toast('请先安装 OKX 钱包', 'err'); return; }
+  if (!okx) { toast('请先安装或打开 OKX 钱包', 'err'); return; }
+  wallet = okx;
+  probeFastRpc(); // 并行测速 RPC，不阻塞连接
+
   try {
-    provider = new ethers.providers.Web3Provider(okx, 'any');
-    await provider.send('eth_requestAccounts', []);
-    try {
-      await okx.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: POLYGON_ID }] });
-    } catch (e) {
-      if (e.code === 4902) {
-        await okx.request({ method: 'wallet_addEthereumChain', params: [{
-          chainId: POLYGON_ID, chainName: 'Polygon Mainnet',
-          nativeCurrency: { name:'MATIC', symbol:'MATIC', decimals:18 },
-          rpcUrls: ['https://polygon-rpc.com', 'https://1rpc.io/matic'],
-          blockExplorerUrls: ['https://polygonscan.com']
-        }]});
+    const accs = await okx.request({ method: 'eth_requestAccounts' });
+    if (!accs || !accs.length) throw new Error('未获取到账户');
+    userAddr = accs[0];
+
+    // 已在 Polygon 时直接跳过切链弹窗
+    let cid = '';
+    try { cid = await okx.request({ method: 'eth_chainId' }); } catch {}
+    if (parseInt(cid || '0', 16) !== POLYGON_DEC) {
+      try {
+        await okx.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: POLYGON_ID }] });
+      } catch (e) {
+        if (e && e.code === 4902) {
+          await okx.request({
+            method: 'wallet_addEthereumChain',
+            params: [{
+              chainId: POLYGON_ID,
+              chainName: 'Polygon Mainnet',
+              nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
+              rpcUrls: ['https://polygon-bor-rpc.publicnode.com', 'https://1rpc.io/matic'],
+              blockExplorerUrls: ['https://polygonscan.com'],
+            }],
+          });
+        }
       }
     }
-    provider = new ethers.providers.Web3Provider(okx, 'any');
-    signer = provider.getSigner();
-    userAddr = await signer.getAddress();
-    document.getElementById('addrLabel').textContent = userAddr.slice(0,6) + '...' + userAddr.slice(-4);
+
+    document.getElementById('addrLabel').textContent = userAddr.slice(0, 6) + '...' + userAddr.slice(-4);
     document.getElementById('addrLabel').classList.remove('hidden');
     document.getElementById('netBadge').classList.remove('hidden');
     const btn = document.getElementById('connectBtn');
     btn.textContent = '已连接';
     btn.disabled = true;
-    btn.className = btn.className.replace('bg-indigo-600 hover:bg-indigo-700', 'bg-gray-300 cursor-default');
+    btn.classList.add('connected');
     document.getElementById('noWallet').classList.add('hidden');
     document.getElementById('dashboard').classList.remove('hidden');
     document.getElementById('fullAddr').textContent = userAddr;
-    okx.on('accountsChanged', () => location.reload());
-    okx.on('chainChanged', () => location.reload());
+
+    if (!listenersBound && okx.on) {
+      listenersBound = true;
+      okx.on('accountsChanged', (a) => {
+        if (!a || !a.length) location.reload();
+        else if (a[0].toLowerCase() !== userAddr.toLowerCase()) {
+          userAddr = a[0];
+          document.getElementById('addrLabel').textContent = userAddr.slice(0, 6) + '...' + userAddr.slice(-4);
+          document.getElementById('fullAddr').textContent = userAddr;
+          scanAll();
+        }
+      });
+      okx.on('chainChanged', () => location.reload());
+    }
+
+    await probeFastRpc();
     await scanAll();
   } catch (e) {
-    toast('连接失败：' + (e.message || e), 'err');
+    toast('连接失败：' + ((e && e.message) || e), 'err');
   }
 }
 
-// ===================== 扫描所有类别 =====================
+// ===================== 极速 3 轮 Multicall 扫描 =====================
 async function scanAll() {
-  if (scanning) return;
-  scanning = true;
-  document.getElementById('refreshIcon').classList.add('spin');
-  document.getElementById('scanStatus').textContent = '扫描中…';
-  scanData = {};
-  for (const k of Object.keys(CAT_META)) scanData[k] = [];
+  return scanScopes(ALL_SCOPES);
+}
 
-  const rp = provider;
-  const rc = (to, data) => rp.call({ to, data });
+async function scanScopes(scopeList) {
+  if (scanning || !userAddr) return;
+  scanning = true;
+  const t0 = performance.now();
+  const scopes = new Set(scopeList);
+  const icon = document.getElementById('refreshIcon');
+  const statusEl = document.getElementById('scanStatus');
+  icon.classList.add('spin');
+  statusEl.textContent = '极速扫描中…';
+
+  // 仅清空本次需要刷新的类别，其余保留
+  for (const [k, meta] of Object.entries(CAT_META)) {
+    if (scopes.has(meta.scope)) scanData[k] = [];
+  }
 
   try {
-    // ----- Bond360/600: getBondInfoData 一次拿列表 + sxphId，pendingPayoutFor 拿本金 -----
-    const bondAbi = ['function getBondInfoData(address) view returns (tuple(address owner,uint256 id,uint256 payout,uint256 vesting,uint256 lastBlock,uint256 pricePaid,uint256 sxphId,uint256 reserved)[])'];
-    for (const [bondAddr, priKey, intKey] of [[BOND360, 'bond360_pri', 'bond360_int'], [BOND600, 'bond600_pri', 'bond600_int']]) {
-      try {
-        const c = new ethers.Contract(bondAddr, bondAbi, rp);
-        const bonds = await c.getBondInfoData(userAddr);
-        for (let i = 0; i < bonds.length; i++) {
-          // 本金
-          const payoutRaw = await rc(bondAddr, enc('0xeffffce1', ['address','uint256','bool'], [userAddr, i, false]));
-          const principal = ethers.BigNumber.from(payoutRaw);
-          scanData[priKey].push({
-            idx: i,
-            amount: principal,
-            calldata: enc('0x4458a14c', ['address','uint256','bool'], [userAddr, i, false]),
-            contract: bondAddr,
-          });
-          // 奖励（爆快）：sXPH.pending(sxphId) - bond.payout
-          //   注意：bonds[i].payout 是合约里固定的"总应得 payout"，sxphId 累积超出此值的部分就是奖励
-          let interest = ethers.BigNumber.from(0);
-          try {
-            const sxphId = bonds[i].sxphId;
-            // sxphId 是 uint256，sXPH.pending 接 bytes32，左填充
-            const id32 = ethers.utils.hexZeroPad(ethers.BigNumber.from(sxphId).toHexString(), 32);
-            const pendRaw = await rc(SXPH, '0x7965d56d' + id32.slice(2));
-            const total = ethers.BigNumber.from(pendRaw);
-            const payout = bonds[i].payout;
-            if (total.gt(payout)) interest = total.sub(payout);
-          } catch {}
-          scanData[intKey].push({
-            idx: i,
-            amount: interest,
-            calldata: enc('0x2eb375ea', ['uint256'], [i]),
-            contract: bondAddr,
-          });
-        }
-      } catch (e) {
-        log(`<span class="text-red-500">[Bond ${bondAddr.slice(0,6)}] 扫描失败：${(e.message||e).toString().slice(0,80)}</span>`);
+    if (rpcProbePromise) await rpcProbePromise;
+
+    const uPad = encAddr(userAddr);
+
+    // ===== Round 1: 1 次请求同时拿到 5 个合约的列表/总数 =====
+    const r1Calls = [];
+    const r1Idx = {};
+    const addR1 = (key, target, callData) => {
+      r1Idx[key] = r1Calls.length;
+      r1Calls.push({ target, callData });
+    };
+    if (scopes.has('bond360')) addR1('bond360', BOND360, '0x7123eab7' + uPad);
+    if (scopes.has('bond600')) addR1('bond600', BOND600, '0x7123eab7' + uPad);
+    if (scopes.has('energy'))  addR1('energy',  ENERGY,  '0x98dc8dea' + uPad);
+    if (scopes.has('stk360'))  addR1('stk360',  STK360,  '0x98dc8dea' + uPad);
+    if (scopes.has('stk600'))  addR1('stk600',  STK600,  '0x98dc8dea' + uPad);
+
+    const r1Res = await multicall(r1Calls);
+
+    const bondData = {};
+    for (const key of ['bond360', 'bond600']) {
+      if (!scopes.has(key)) continue;
+      const r = r1Res[r1Idx[key]];
+      if (r && r.ok) bondData[key] = decodeBondList(r.data);
+      else {
+        bondData[key] = [];
+        log(`<span class="l-err">[${key}] 读取列表失败</span>`);
       }
     }
 
-    // ----- Energy: count + getPrincipal + getEnergyRecs（claimedAmount, id）+ sXPH.pending -----
-    try {
-      const countRaw = await rc(ENERGY, enc('0x98dc8dea', ['address'], [userAddr]));
-      const count = ethers.BigNumber.from(countRaw).toNumber();
-      for (let off = 0; off < count; off += 10) {
-        const lim = Math.min(10, count - off);
-        const raw = await rc(ENERGY, enc('0x297a52d2', ['address','uint256','uint256'], [userAddr, off, lim]));
-        // 跳过 array header (offset + length) = 2 * 32 字节
-        const body = raw.slice(2 + 64 + 64);
-        for (let i = 0; i < lim; i++) {
-          const slot = body.slice(i*512, (i+1)*512); // 每条 8 个字段 = 256 hex chars
-          const claimed = ethers.BigNumber.from('0x' + slot.slice(0, 64));
-          const id = '0x' + slot.slice(64, 128);
-          const idx = off + i;
-          const principalRaw = await rc(ENERGY, enc('0xda709204', ['address','uint256'], [userAddr, idx]));
-          const principal = ethers.BigNumber.from(principalRaw);
-          const pendRaw = await rc(SXPH, '0x7965d56d' + id.slice(2));
-          const total = ethers.BigNumber.from(pendRaw);
-          const interest = total.gt(claimed) ? total.sub(claimed) : ethers.BigNumber.from(0);
-          scanData.energy_pri.push({
-            idx, amount: principal,
-            calldata: enc('0xd9f0f7f5', ['uint256'], [idx]),
-            contract: ENERGY,
-          });
-          scanData.energy_int.push({
-            idx, amount: interest,
-            calldata: enc('0xd286f3cf', ['uint256','uint256'], [idx, interest.toString()]),
-            contract: ENERGY,
-          });
-        }
+    const counts = {};
+    for (const key of ['energy', 'stk360', 'stk600']) {
+      if (!scopes.has(key)) continue;
+      const r = r1Res[r1Idx[key]];
+      if (r && r.ok) counts[key] = Number(decodeUint(r.data));
+      else {
+        counts[key] = 0;
+        log(`<span class="l-err">[${key}] 读取条数失败</span>`);
       }
-    } catch (e) {
-      log(`<span class="text-red-500">[Energy] 扫描失败：${(e.message||e).toString().slice(0,80)}</span>`);
     }
 
-    // ----- Stk360/600: count + getPrincipal + extra + record(principal,id) + sXPH.pending -----
-    for (const [stkAddr, priKey, burstKey, extKey] of [
-      [STK360, 'stk360_pri', 'stk360_burst', 'stk360_ext'],
-      [STK600, 'stk600_pri', 'stk600_burst', 'stk600_ext'],
+    // ===== Round 2: 1 次请求并发拉取全部 Bond 本金+奖励、Energy 分页+本金、Stk 记录+本金+额外奖励 =====
+    const r2Calls = [];
+    const r2Map = { bond360: [], bond600: [], energyPages: [], energyPri: [], stk360: [], stk600: [] };
+    const pushR2 = (target, callData) => {
+      r2Calls.push({ target, callData });
+      return r2Calls.length - 1;
+    };
+
+    for (const [key, addr] of [['bond360', BOND360], ['bond600', BOND600]]) {
+      if (!scopes.has(key)) continue;
+      const list = bondData[key];
+      for (let i = 0; i < list.length; i++) {
+        const priSlot = pushR2(addr, '0xeffffce1' + uPad + encUint(i) + encBool(false));
+        const penSlot = pushR2(SXPH, '0x7965d56d' + encUint(list[i].sxphId));
+        r2Map[key].push({ i, payout: list[i].payout, priSlot, penSlot });
+      }
+    }
+
+    if (scopes.has('energy') && counts.energy > 0) {
+      for (let off = 0; off < counts.energy; off += 10) {
+        const lim = Math.min(10, counts.energy - off);
+        const pageSlot = pushR2(ENERGY, '0x297a52d2' + uPad + encUint(off) + encUint(lim));
+        r2Map.energyPages.push({ off, lim, pageSlot });
+      }
+      for (let i = 0; i < counts.energy; i++) {
+        r2Map.energyPri.push(pushR2(ENERGY, '0xda709204' + uPad + encUint(i)));
+      }
+    }
+
+    for (const [key, addr] of [['stk360', STK360], ['stk600', STK600]]) {
+      if (!scopes.has(key) || !counts[key]) continue;
+      for (let i = 0; i < counts[key]; i++) {
+        const iHex = encUint(i);
+        const priSlot = pushR2(addr, '0xda709204' + uPad + iHex);
+        const extSlot = pushR2(addr, '0xb01d3563' + uPad + iHex);
+        const recSlot = pushR2(addr, '0x584b62a1' + uPad + iHex);
+        r2Map[key].push({ i, priSlot, extSlot, recSlot });
+      }
+    }
+
+    const r2Res = r2Calls.length ? await multicall(r2Calls) : [];
+
+    // 整理 Bond360 / Bond600（Round 2 已全部拿完！）
+    for (const [key, addr, priKey, intKey] of [
+      ['bond360', BOND360, 'bond360_pri', 'bond360_int'],
+      ['bond600', BOND600, 'bond600_pri', 'bond600_int'],
     ]) {
-      try {
-        const countRaw = await rc(stkAddr, enc('0x98dc8dea', ['address'], [userAddr]));
-        const count = ethers.BigNumber.from(countRaw).toNumber();
-        for (let i = 0; i < count; i++) {
-          const principalRaw = await rc(stkAddr, enc('0xda709204', ['address','uint256'], [userAddr, i]));
-          const principal = ethers.BigNumber.from(principalRaw);
-          const extraRaw = await rc(stkAddr, enc('0xb01d3563', ['address','uint256'], [userAddr, i]));
-          const extra = ethers.BigNumber.from(extraRaw);
-          const recRaw = await rc(stkAddr, enc('0x584b62a1', ['address','uint256'], [userAddr, i]));
-          const b = recRaw.slice(2);
-          const stakePrincipal = ethers.BigNumber.from('0x' + b.slice(0, 64));
-          const id = '0x' + b.slice(64, 128);
-          const pendRaw = await rc(SXPH, '0x7965d56d' + id.slice(2));
-          const total = ethers.BigNumber.from(pendRaw);
-          const burst = total.gt(stakePrincipal) ? total.sub(stakePrincipal) : ethers.BigNumber.from(0);
-          scanData[priKey].push({
-            idx: i, amount: principal,
-            calldata: enc('0xd9f0f7f5', ['uint256'], [i]),
-            contract: stkAddr,
-          });
-          scanData[burstKey].push({
-            idx: i, amount: burst,
-            calldata: enc('0xd286f3cf', ['uint256','uint256'], [i, burst.toString()]),
-            contract: stkAddr,
-          });
-          scanData[extKey].push({
-            idx: i, amount: extra,
-            calldata: enc('0x3829cab1', ['uint256','uint256'], [i, extra.toString()]),
-            contract: stkAddr,
-          });
+      if (!scopes.has(key)) continue;
+      for (const item of r2Map[key]) {
+        const priR = r2Res[item.priSlot];
+        const penR = r2Res[item.penSlot];
+        const principal = priR && priR.ok ? decodeUint(priR.data) : 0n;
+        const total = penR && penR.ok ? decodeUint(penR.data) : 0n;
+        const interest = total > item.payout ? total - item.payout : 0n;
+        scanData[priKey].push({
+          idx: item.i,
+          amount: principal,
+          calldata: '0x4458a14c' + uPad + encUint(item.i) + encBool(false),
+          contract: addr,
+        });
+        scanData[intKey].push({
+          idx: item.i,
+          amount: interest,
+          calldata: '0x2eb375ea' + encUint(item.i),
+          contract: addr,
+        });
+      }
+    }
+
+    // ===== Round 3: 1 次请求并发拉取全部 Energy + Stk 的 sXPH.pending =====
+    const r3Calls = [];
+    const energyItems = [];
+    const stkItems = { stk360: [], stk600: [] };
+    const pushR3 = (idHex) => {
+      r3Calls.push({ target: SXPH, callData: '0x7965d56d' + encBytes32(idHex) });
+      return r3Calls.length - 1;
+    };
+
+    if (scopes.has('energy') && counts.energy > 0) {
+      for (const pg of r2Map.energyPages) {
+        const pr = r2Res[pg.pageSlot];
+        if (!pr || !pr.ok) continue;
+        const recs = decodeEnergyRecs(pr.data);
+        for (let j = 0; j < recs.length; j++) {
+          const idx = pg.off + j;
+          if (idx >= counts.energy) break;
+          const priR = r2Res[r2Map.energyPri[idx]];
+          const principal = priR && priR.ok ? decodeUint(priR.data) : 0n;
+          const penSlot = pushR3(recs[j].id);
+          energyItems.push({ idx, principal, claimed: recs[j].claimed, penSlot });
         }
-      } catch (e) {
-        log(`<span class="text-red-500">[Stk ${stkAddr.slice(0,6)}] 扫描失败：${(e.message||e).toString().slice(0,80)}</span>`);
+      }
+    }
+
+    for (const [key, addr] of [['stk360', STK360], ['stk600', STK600]]) {
+      if (!scopes.has(key)) continue;
+      for (const it of r2Map[key]) {
+        const priR = r2Res[it.priSlot];
+        const extR = r2Res[it.extSlot];
+        const recR = r2Res[it.recSlot];
+        const principal = priR && priR.ok ? decodeUint(priR.data) : 0n;
+        const extra = extR && extR.ok ? decodeUint(extR.data) : 0n;
+        const b = recR && recR.ok && recR.data.startsWith('0x') ? recR.data.slice(2) : '';
+        const stakePrincipal = b.length >= 64 ? BigInt('0x' + b.slice(0, 64)) : 0n;
+        const id = b.length >= 128 ? '0x' + b.slice(64, 128) : '0x' + '0'.repeat(64);
+        const penSlot = b.length >= 128 ? pushR3(id) : -1;
+        stkItems[key].push({ idx: it.i, addr, principal, extra, stakePrincipal, penSlot });
+      }
+    }
+
+    const r3Res = r3Calls.length ? await multicall(r3Calls) : [];
+
+    // 整理 Energy
+    if (scopes.has('energy')) {
+      for (const it of energyItems) {
+        const penR = r3Res[it.penSlot];
+        const total = penR && penR.ok ? decodeUint(penR.data) : 0n;
+        const interest = total > it.claimed ? total - it.claimed : 0n;
+        scanData.energy_pri.push({
+          idx: it.idx,
+          amount: it.principal,
+          calldata: '0xd9f0f7f5' + encUint(it.idx),
+          contract: ENERGY,
+        });
+        scanData.energy_int.push({
+          idx: it.idx,
+          amount: interest,
+          calldata: '0xd286f3cf' + encUint(it.idx) + encUint(interest),
+          contract: ENERGY,
+        });
+      }
+    }
+
+    // 整理 Stk360 / Stk600
+    for (const [key, priKey, burstKey, extKey] of [
+      ['stk360', 'stk360_pri', 'stk360_burst', 'stk360_ext'],
+      ['stk600', 'stk600_pri', 'stk600_burst', 'stk600_ext'],
+    ]) {
+      if (!scopes.has(key)) continue;
+      for (const it of stkItems[key]) {
+        const penR = it.penSlot >= 0 ? r3Res[it.penSlot] : null;
+        const total = penR && penR.ok ? decodeUint(penR.data) : 0n;
+        const burst = total > it.stakePrincipal ? total - it.stakePrincipal : 0n;
+        scanData[priKey].push({
+          idx: it.idx,
+          amount: it.principal,
+          calldata: '0xd9f0f7f5' + encUint(it.idx),
+          contract: it.addr,
+        });
+        scanData[burstKey].push({
+          idx: it.idx,
+          amount: burst,
+          calldata: '0xd286f3cf' + encUint(it.idx) + encUint(burst),
+          contract: it.addr,
+        });
+        scanData[extKey].push({
+          idx: it.idx,
+          amount: it.extra,
+          calldata: '0x3829cab1' + encUint(it.idx) + encUint(it.extra),
+          contract: it.addr,
+        });
       }
     }
 
     renderSummary();
-    document.getElementById('scanStatus').textContent = '扫描完成 · ' + new Date().toLocaleTimeString('zh-CN', {hour12:false});
+    const sec = ((performance.now() - t0) / 1000).toFixed(2);
+    statusEl.textContent = `完成 ${sec}s · ${rpcModeLabel}`;
   } catch (e) {
-    toast('扫描出错：' + (e.message || e), 'err');
+    statusEl.textContent = '扫描出错';
+    toast('扫描出错：' + ((e && e.message) || e), 'err');
   } finally {
     scanning = false;
-    document.getElementById('refreshIcon').classList.remove('spin');
+    icon.classList.remove('spin');
   }
 }
 
@@ -388,134 +817,221 @@ async function scanAll() {
 function renderSummary() {
   const tbody = document.getElementById('sumTbody');
   const rows = [];
-  for (const k of Object.keys(CAT_META)) {
+  let grandTotal = 0n;
+
+  for (const [k, meta] of Object.entries(CAT_META)) {
     const items = scanData[k] || [];
-    const nz = items.filter(it => it.amount.gte(MIN_THRESH));
-    const total = items.reduce((s, it) => s.add(it.amount), ethers.BigNumber.from(0));
-    rows.push(`<tr class="hover:bg-gray-50">
-      <td class="py-2 px-4">${CAT_META[k].label}</td>
-      <td class="py-2 px-4 text-right text-gray-500">${items.length}</td>
-      <td class="py-2 px-4 text-right">${nz.length > 0 ? `<span class="pill pill-ok">${nz.length}</span>` : `<span class="pill pill-zero">0</span>`}</td>
-      <td class="py-2 px-4 text-right font-mono ${total.gt(0) ? 'text-indigo-600 font-semibold' : 'text-gray-400'}">${fmt(total)}</td>
-    </tr>`);
+    let nzCount = 0;
+    let total = 0n;
+    for (let i = 0; i < items.length; i++) {
+      const a = items[i].amount;
+      total += a;
+      if (a >= MIN_THRESH) {
+        nzCount++;
+        grandTotal += a;
+      }
+    }
+    rows.push(
+      `<tr class="${nzCount > 0 ? 'has-val' : ''}">` +
+        `<td>${meta.label}</td>` +
+        `<td class="c-muted mono">${items.length}</td>` +
+        `<td><span class="pill ${nzCount > 0 ? 'pill-ok' : 'pill-zero'}">${nzCount}</span></td>` +
+        `<td class="mono ${total > 0n ? 'c-amt' : 'c-zero'}">${fmt(total)}</td>` +
+      `</tr>`
+    );
   }
   tbody.innerHTML = rows.join('');
-  // 更新每个按钮下面的小提示
-  updateBtnSummaries();
-}
+  document.getElementById('grandTotal').textContent = fmt(grandTotal) + ' XPH';
 
-function updateBtnSummaries() {
-  const groups = {
-    mod1_bond_int:  ['bond360_int','bond600_int'],
-    mod1_stk_extra: ['stk360_ext','stk600_ext'],
-    mod2_bond360:   ['bond360_pri'],
-    mod2_bond600:   ['bond600_pri'],
-    mod2_energy:    ['energy_pri','energy_int'],
-    mod2_stk360:    ['stk360_pri','stk360_burst'],
-    mod2_stk600:    ['stk600_pri','stk600_burst'],
-  };
-  for (const [gid, cats] of Object.entries(groups)) {
-    const items = cats.flatMap(c => (scanData[c]||[]).filter(it => it.amount.gte(MIN_THRESH)));
-    const total = items.reduce((s, it) => s.add(it.amount), ethers.BigNumber.from(0));
-    const span = document.querySelector(`[data-summary="${gid}"]`);
-    if (span) {
-      span.textContent = items.length > 0
-        ? `待领 ${items.length} 笔，合计 ${fmt(total)} XPH`
-        : '当前无可领';
+  for (const [gid, cats] of Object.entries(GROUPS)) {
+    let cnt = 0;
+    let total = 0n;
+    for (const c of cats) {
+      const list = scanData[c] || [];
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].amount >= MIN_THRESH) {
+          cnt++;
+          total += list[i].amount;
+        }
+      }
     }
+    const span = document.querySelector(`[data-summary="${gid}"]`);
+    const btn = document.querySelector(`[data-gid="${gid}"]`);
+    if (span) span.textContent = cnt > 0 ? `待领 ${cnt} 笔 · ${fmt(total)} XPH` : '当前无可领';
+    if (btn) btn.classList.toggle('is-zero', cnt === 0);
   }
 }
 
-// ===================== 一键领取 =====================
+// ===================== 批量并行查回执 =====================
+async function fetchReceiptsBatch(hashes) {
+  const payload = hashes.map((h, i) => ({
+    jsonrpc: '2.0',
+    id: i + 1,
+    method: 'eth_getTransactionReceipt',
+    params: [h],
+  }));
+  // 优先单次 HTTP 批量查询全部回执
+  for (let i = 0; i < rankedRpcs.length; i++) {
+    try {
+      const res = await fetchRpc(rankedRpcs[i], payload, 4000);
+      if (Array.isArray(res) && res.length === hashes.length) {
+        const byId = new Map(res.map(x => [x.id, x.result]));
+        return hashes.map((_, idx) => byId.get(idx + 1) || null);
+      }
+    } catch {}
+  }
+  // 兜底并发单查
+  return Promise.all(hashes.map(h => rpcCall('eth_getTransactionReceipt', [h]).catch(() => null)));
+}
+
+async function waitAllReceipts(sentList, timeoutMs = 90000) {
+  const pending = new Map(sentList.map(s => [s.hash, s]));
+  const deadline = Date.now() + timeoutMs;
+  let okCnt = 0;
+  let failCnt = 0;
+
+  while (pending.size > 0 && Date.now() < deadline) {
+    await new Promise(r => setTimeout(r, 1200));
+    const hashes = Array.from(pending.keys());
+    const receipts = await fetchReceiptsBatch(hashes);
+    for (let i = 0; i < hashes.length; i++) {
+      const rcpt = receipts[i];
+      if (!rcpt || !rcpt.blockNumber) continue;
+      const s = pending.get(hashes[i]);
+      pending.delete(hashes[i]);
+      const bn = parseInt(rcpt.blockNumber, 16);
+      if (rcpt.status === '0x1' || rcpt.status === 1) {
+        okCnt++;
+        log(`  ✓ ${esc(s.tag)} block=${bn}`, 'l-ok');
+      } else {
+        failCnt++;
+        log(`  ✗ ${esc(s.tag)} 链上 revert (block=${bn})`, 'l-err');
+      }
+    }
+  }
+
+  for (const s of pending.values()) {
+    failCnt++;
+    log(`  ? ${esc(s.tag)} 等待回执超时（请点链接确认链上状态）`, 'l-err');
+  }
+  return { okCnt, failCnt };
+}
+
+// ===================== 一键领取（定向刷新 + 零等待连签 + 无 Gap Nonce） =====================
+async function getSafePendingNonce() {
+  const [wRes, rRes] = await Promise.allSettled([
+    wallet.request({ method: 'eth_getTransactionCount', params: [userAddr, 'pending'] }),
+    rpcCall('eth_getTransactionCount', [userAddr, 'pending']),
+  ]);
+  const vals = [];
+  if (wRes.status === 'fulfilled' && wRes.value) vals.push(parseInt(wRes.value, 16));
+  if (rRes.status === 'fulfilled' && rRes.value) vals.push(parseInt(rRes.value, 16));
+  if (!vals.length) throw new Error('获取 nonce 失败');
+  return Math.max(...vals);
+}
+
+function isUserRejection(e) {
+  if (e && (e.code === 4001 || e.code === 'ACTION_REJECTED')) return true;
+  const m = String((e && (e.message || e.reason)) || e || '').toLowerCase();
+  return m.includes('user rejected') || m.includes('user denied') || m.includes('cancel') || m.includes('取消');
+}
+
 async function claimGroup(gid, cats) {
   if (claiming) { toast('已有领取任务进行中', 'err'); return; }
   if (scanning) { toast('正在扫描，请稍候', 'err'); return; }
-  if (!signer)  { toast('请先连接钱包', 'err'); return; }
+  if (!wallet || !userAddr) { toast('请先连接钱包', 'err'); return; }
 
-  // 重新扫描确保新鲜
-  await scanAll();
+  // 仅定向刷新本组涉及的 1~2 个合约，~0.2s 拿到最新 calldata，不用全盘重扫
+  const targetScopes = [...new Set(cats.map(c => CAT_META[c].scope))];
+  await scanScopes(targetScopes);
 
   const items = [];
   for (const c of cats) {
     for (const it of (scanData[c] || [])) {
-      if (it.amount.gte(MIN_THRESH)) items.push({ ...it, cat: c });
+      if (it.amount >= MIN_THRESH) items.push({ ...it, cat: c });
     }
   }
-  if (items.length === 0) { toast('当前无可领项目', 'info'); return; }
+  if (!items.length) { toast('当前无可领项目', 'info'); return; }
 
   claiming = true;
-  document.querySelectorAll('.js-mod-btn').forEach(b => b.classList.add('btn-disabled'));
+  const btns = document.querySelectorAll('.js-mod-btn');
+  btns.forEach(b => b.classList.add('disabled'));
 
-  // 取一次 pending nonce 作为基准，每发一笔 +1，自己控制 nonce —— 不等上一笔上链
-  let baseNonce;
+  let nextNonce;
   try {
-    baseNonce = await provider.getTransactionCount(userAddr, 'pending');
+    nextNonce = await getSafePendingNonce();
   } catch (e) {
-    log(`<span class="text-red-600">取 nonce 失败：${(e.message||e).toString().slice(0,80)}</span>`);
+    log(`取 nonce 失败：${esc((e && e.message) || e)}`, 'l-err');
     claiming = false;
-    document.querySelectorAll('.js-mod-btn').forEach(b => b.classList.remove('btn-disabled'));
+    btns.forEach(b => b.classList.remove('disabled'));
     return;
   }
-  log(`<span class="text-indigo-600 font-semibold">▶ ${gid}: 准备发送 ${items.length} 笔，nonce 从 ${baseNonce} 开始（不等确认，连续点）</span>`);
 
-  // 阶段 1：串行调 sendTransaction（OKX 一个个弹窗确认），但每笔显式 nonce、不等 tx.wait
-  const sent = []; // { item, tag, tx, nonce } | { item, tag, err, nonce }
+  log(`▶ ${gid}: 待发 ${items.length} 笔，起始 nonce=${nextNonce}（连续弹窗，确认即发下一笔）`, 'l-info');
+
+  const sent = [];
+  let sendFail = 0;
   let userAborted = false;
+
+  // 阶段 1：直调 EIP-1193 eth_sendTransaction（跳过 ethers 额外的 getTransaction 轮询，弹窗切换零延迟）
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
     const meta = CAT_META[it.cat];
-    const nonce = baseNonce + i;
-    const tag = `[${i+1}/${items.length}] ${meta.label} idx=${it.idx} ${fmt(it.amount)} XPH (nonce=${nonce})`;
-    log(`<span class="text-gray-500">→ ${tag} 待签名…</span>`);
+    const nonce = nextNonce;
+    const tag = `[${i + 1}/${items.length}] ${meta.label} #${it.idx} ${fmt(it.amount)} XPH (n=${nonce})`;
+    log(`→ ${esc(tag)} 待签名…`, 'l-dim');
+
     try {
-      const tx = await signer.sendTransaction({
-        to: it.contract,
-        data: it.calldata,
-        gasLimit: ethers.BigNumber.from(500000),
-        nonce,
+      const hash = await wallet.request({
+        method: 'eth_sendTransaction',
+        params: [{
+          from: userAddr,
+          to: it.contract,
+          data: it.calldata,
+          gas: GAS_LIMIT_HEX,
+          nonce: '0x' + nonce.toString(16),
+        }],
       });
-      log(`<span class="text-blue-600">  tx: <a href="https://polygonscan.com/tx/${tx.hash}" target="_blank" class="hover:underline">${shortHash(tx.hash)}</a> 已广播</span>`);
-      sent.push({ item: it, tag, tx, nonce });
+      nextNonce++; // 仅广播成功后才递增 nonce，彻底杜绝失败产生的 nonce gap 卡链
+      log(`  tx: <a href="https://polygonscan.com/tx/${hash}" target="_blank" rel="noopener">${shortHash(hash)}</a> 已广播`, 'l-tx');
+      sent.push({ hash, tag });
     } catch (e) {
-      const msg = (e?.reason || e?.data?.message || e?.message || '').toString().slice(0, 100);
-      log(`<span class="text-red-600">  ✗ 广播失败：${msg}</span>`);
-      sent.push({ item: it, tag, err: msg, nonce });
-      // 用户拒绝 -> 整组终止（继续递增 nonce 会出现 gap，链上后续 tx 会卡住）
-      if (msg.toLowerCase().includes('user rejected') || msg.toLowerCase().includes('user denied')) {
-        log(`<span class="text-red-600 font-semibold">⏹ 用户取消（nonce=${nonce}），终止剩余 ${items.length - i - 1} 笔</span>`);
+      const msg = String((e && (e.reason || (e.data && e.data.message) || e.message)) || e).slice(0, 100);
+      sendFail++;
+      log(`  ✗ 广播失败：${esc(msg)}`, 'l-err');
+      if (isUserRejection(e)) {
+        log(`⏹ 用户取消（nonce=${nonce}），终止剩余 ${items.length - i - 1} 笔`, 'l-err');
         userAborted = true;
         break;
       }
     }
   }
 
-  // 阶段 2：所有 tx 已广播，并行 await 上链结果
-  const broadcasted = sent.filter(s => s.tx);
-  log(`<span class="text-indigo-600">⏳ ${broadcasted.length} 笔已广播，等待上链确认（并行）…</span>`);
-  const waitResults = await Promise.allSettled(broadcasted.map(s => s.tx.wait()));
-  let okCnt = 0, failCnt = sent.filter(s => s.err).length;
-  waitResults.forEach((r, i) => {
-    const s = broadcasted[i];
-    if (r.status === 'fulfilled' && r.value && r.value.status === 1) {
-      okCnt++;
-      log(`<span class="text-emerald-600">  ✓ ${s.tag} block=${r.value.blockNumber}</span>`);
-    } else {
-      failCnt++;
-      const reason = r.status === 'rejected' ? (r.reason?.message || r.reason || '').toString().slice(0,80) : 'revert';
-      log(`<span class="text-red-600">  ✗ ${s.tag} 上链失败：${reason}</span>`);
-    }
-  });
+  // 阶段 2：单请求批量轮询所有已广播交易的上链回执
+  let okCnt = 0;
+  let rcptFail = 0;
+  if (sent.length > 0) {
+    log(`⏳ ${sent.length} 笔已广播，批量并行等待上链…`, 'l-info');
+    const r = await waitAllReceipts(sent);
+    okCnt = r.okCnt;
+    rcptFail = r.failCnt;
+  }
 
-  log(`<span class="text-indigo-600 font-semibold">■ ${gid} 完成 · 成功 ${okCnt} · 失败 ${failCnt}${userAborted ? ' · 已中断' : ''}</span>`);
-  toast(`完成：成功 ${okCnt} / 失败 ${failCnt}`, failCnt > 0 ? 'err' : 'ok');
+  const totalFail = sendFail + rcptFail;
+  log(`■ ${gid} 完成 · 成功 ${okCnt} · 失败 ${totalFail}${userAborted ? ' · 已中断' : ''}`, 'l-info');
+  toast(`完成：成功 ${okCnt} / 失败 ${totalFail}`, totalFail > 0 ? 'err' : 'ok');
 
   claiming = false;
-  document.querySelectorAll('.js-mod-btn').forEach(b => b.classList.remove('btn-disabled'));
-  // 完成后再扫一次，刷新数据
-  setTimeout(scanAll, 1500);
+  btns.forEach(b => b.classList.remove('disabled'));
+
+  // 完成后仅定向刷新刚领过的合约
+  if (okCnt > 0) {
+    setTimeout(() => scanScopes(targetScopes), 1000);
+  }
 }
 
-// ===================== 自动重连 =====================
+// ===================== 自动预热与静默重连 =====================
+probeFastRpc();
 window.addEventListener('load', async () => {
   const okx = window.okxwallet || window.ethereum;
   if (!okx) return;
@@ -525,6 +1041,5 @@ window.addEventListener('load', async () => {
   } catch {}
 });
 </script>
-
 </body>
 </html>
